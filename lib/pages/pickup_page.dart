@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+import '../state/order_store.dart';
+
+class PickUpPage extends StatefulWidget {
+  const PickUpPage({super.key});
+
+  @override
+  State<PickUpPage> createState() => _PickUpPageState();
+}
+
+class _PickUpPageState extends State<PickUpPage> {
+  static const Color skyBlue = Color(0xFF4FC3F7);
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  String _formatPreferredSchedule(BuildContext context, WaterOrder o) {
+    final d = o.preferredDate;
+    final t = o.preferredTime;
+    if (d == null && t == null) return "Not set";
+
+    String dateStr = "";
+    if (d != null) {
+      const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+      dateStr = "${months[d.month - 1]} ${d.day}, ${d.year}";
+    }
+
+    String timeStr = "";
+    if (t != null) timeStr = t.format(context);
+
+    if (dateStr.isNotEmpty && timeStr.isNotEmpty) return "$dateStr • $timeStr";
+    if (dateStr.isNotEmpty) return dateStr;
+    return timeStr.isNotEmpty ? timeStr : "Not set";
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = OrderStore.pickupAcceptedOrders();
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: skyBlue,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text("Pick Up (Accepted)"),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: orders.isEmpty
+            ? const Center(child: Text("No pick up orders yet."))
+            : ListView.separated(
+                itemCount: orders.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, i) {
+                  final o = orders[i];
+                  final sched = _formatPreferredSchedule(context, o);
+
+                  return Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: skyBlue, width: 1.2),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black12,
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          o.id,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          "Name: ${o.customerName}",
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 6),
+                        Text("Address: ${o.fullAddress}"),
+                        const SizedBox(height: 6),
+                        Text(
+                          "Gallons: ${o.gallons}",
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: skyBlue.withOpacity(0.7)),
+                            color: skyBlue.withOpacity(0.08),
+                          ),
+                          child: Text(
+                            "Preferred Schedule: $sched",
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 44,
+                          width: double.infinity,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              final ok = OrderStore.completeAndRemove(o.id);
+                              if (ok) {
+                                setState(() {});
+                                _toast("Marked as Picked Up!");
+                              } else {
+                                _toast("Unable to update order.");
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: skyBlue,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: const Text(
+                              "MARK AS PICKED UP",
+                              style: TextStyle(fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
